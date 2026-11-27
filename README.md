@@ -1082,3 +1082,50 @@ Spring Boot microservice · Java real-time chat backend · WebSocket STOMP Java 
 <p align="center">
   <sub>Made in Nairobi, Kenya · <a href="https://github.com/peacemakerbill">@peacemakerbill</a></sub>
 </p>
+
+## Admin settings
+
+Administrators can change this service's addresses and limits, and switch its features on and off, from the app (Settings, then Services and environment) instead of editing `.env`. A value saved there is stored in the `runtime_settings` collection of this service's database and **wins over `.env`** until it is reset. Reset removes the saved value and `.env` applies again.
+
+| What | How |
+| --- | --- |
+| List the settings | `GET /api/admin/settings` (admin only) |
+| Change one | `PUT /api/admin/settings/{key}` with `{"value": "..."}` |
+| Back to `.env` | `DELETE /api/admin/settings/{key}` |
+
+How a change reaches the running service:
+
+- **Feature switches** apply at once. The request filter reads them on every request and answers `503` with `code: FEATURE_DISABLED` and a message the app shows.
+- **Settings marked live** apply at once where the service binds them with `@ConfigurationProperties` and Spring Cloud is on the classpath (the services other than auth). Anything else applies after the service restarts. The app marks those rows "Restart needed" until then.
+- Saved values are read from the database **before any bean is built** (`RuntimeSettingsBootListener`), so after a restart every `@Value` and configuration class sees them. If the database cannot be read at start up the service starts with its `.env` values.
+
+Passwords, secrets, API keys and database addresses are deliberately **not** settings. They stay in `.env` or the deployment's secret store.
+
+### Settings in this service
+
+| Setting | Key | `.env` variable | Applies |
+| --- | --- | --- | --- |
+| Auth service address | `auth.service.url` | `AUTH_SERVICE_URL` | after restart |
+| Public file address | `storage.public-base-url` | `STORAGE_PUBLIC_BASE_URL` | after restart |
+| Group invite link address | `group-invite.link-base-url` | `GROUP_INVITE_BASE_URL` | after restart |
+| Call link address | `calls.link-base-url` | `CALLS_LINK_BASE_URL` | after restart |
+| LiveKit socket address | `calls.livekit-url` | `LIVEKIT_URL` | after restart |
+| LiveKit API address | `calls.livekit-api-url` | `LIVEKIT_API_URL` | after restart |
+| Ring time (seconds) | `calls.ring-timeout-seconds` | `CALLS_RING_TIMEOUT_SECONDS` | after restart |
+| People in one call | `calls.max-participants` | `CALLS_MAX_PARTICIPANTS` | after restart |
+| Call link life (hours) | `calls.link-ttl-hours` | `CALLS_LINK_TTL_HOURS` | after restart |
+| Call chat message length | `calls.chat-max-length` | `CALLS_CHAT_MAX_LENGTH` | after restart |
+| Edit window (hours) | `message.edit-window-hours` | `MESSAGE_EDIT_WINDOW_HOURS` | after restart |
+| Email notifications | `notifications.email-enabled` | `NOTIFICATION_EMAILS_ENABLED` | after restart |
+| Mention email gap (minutes) | `notifications.mention-email-cooldown-minutes` | `MENTION_EMAIL_COOLDOWN_MINUTES` | after restart |
+| Status life, longest (hours) | `status.max-hours` | `STATUS_MAX_HOURS` | after restart |
+| Status life, default (hours) | `status.default-hours` | `STATUS_DEFAULT_HOURS` | after restart |
+| Status text length | `status.text-max-length` | `STATUS_TEXT_MAX_LENGTH` | after restart |
+| Status comment length | `status.comment-max-length` | `STATUS_COMMENT_MAX_LENGTH` | after restart |
+| Followers see past statuses | `status.past-visible-to-followers` | `STATUS_PAST_VISIBLE_TO_FOLLOWERS` | after restart |
+| Group invite life, longest (hours) | `group-invite.max-expiry-hours` | `GROUP_INVITE_MAX_EXPIRY_HOURS` | after restart |
+| Sending messages (feature switch) | `feature.messaging` | none, on unless switched off | at once |
+| Calls (feature switch) | `feature.calls` | none, on unless switched off | at once |
+| New groups (feature switch) | `feature.group-creation` | none, on unless switched off | at once |
+| Posting a status (feature switch) | `feature.status-posting` | none, on unless switched off | at once |
+| File uploads (feature switch) | `feature.file-uploads` | none, on unless switched off | at once |
