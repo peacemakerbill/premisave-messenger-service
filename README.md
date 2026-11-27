@@ -1096,7 +1096,7 @@ Administrators can change this service's addresses and limits, and switch its fe
 How a change reaches the running service:
 
 - **Feature switches** apply at once. The request filter reads them on every request and answers `503` with `code: FEATURE_DISABLED` and a message the app shows.
-- **Settings marked live** apply at once where the service binds them with `@ConfigurationProperties` and Spring Cloud is on the classpath (the services other than auth). Anything else applies after the service restarts. The app marks those rows "Restart needed" until then.
+- **Settings marked live** apply at once. After every change the service binds its `@ConfigurationProperties` classes again and hands the value to every `@Value` field and setter of its own beans (`RuntimeSettingsService.reinjectValues`), and the CORS rule is built for each request. Only a value a bean uses to build something when the service starts (a client, a filter) or takes through its constructor needs a restart: the addresses of other services in Feign clients, the payments API addresses read into records, the login rate limit and a few switches. The app marks those rows "Restart needed" until the service has restarted. With several copies of a service running, each copy applies a change only when the call reaches it, so restart the others or send the change to each.
 - Saved values are read from the database **before any bean is built** (`RuntimeSettingsBootListener`), so after a restart every `@Value` and configuration class sees them. If the database cannot be read at start up the service starts with its `.env` values.
 
 Passwords, secrets, API keys and database addresses are deliberately **not** settings. They stay in `.env` or the deployment's secret store.
@@ -1106,24 +1106,24 @@ Passwords, secrets, API keys and database addresses are deliberately **not** set
 | Setting | Key | `.env` variable | Applies |
 | --- | --- | --- | --- |
 | Auth service address | `auth.service.url` | `AUTH_SERVICE_URL` | after restart |
-| Public file address | `storage.public-base-url` | `STORAGE_PUBLIC_BASE_URL` | after restart |
-| Group invite link address | `group-invite.link-base-url` | `GROUP_INVITE_BASE_URL` | after restart |
-| Call link address | `calls.link-base-url` | `CALLS_LINK_BASE_URL` | after restart |
-| LiveKit socket address | `calls.livekit-url` | `LIVEKIT_URL` | after restart |
-| LiveKit API address | `calls.livekit-api-url` | `LIVEKIT_API_URL` | after restart |
-| Ring time (seconds) | `calls.ring-timeout-seconds` | `CALLS_RING_TIMEOUT_SECONDS` | after restart |
-| People in one call | `calls.max-participants` | `CALLS_MAX_PARTICIPANTS` | after restart |
-| Call link life (hours) | `calls.link-ttl-hours` | `CALLS_LINK_TTL_HOURS` | after restart |
-| Call chat message length | `calls.chat-max-length` | `CALLS_CHAT_MAX_LENGTH` | after restart |
-| Edit window (hours) | `message.edit-window-hours` | `MESSAGE_EDIT_WINDOW_HOURS` | after restart |
-| Email notifications | `notifications.email-enabled` | `NOTIFICATION_EMAILS_ENABLED` | after restart |
-| Mention email gap (minutes) | `notifications.mention-email-cooldown-minutes` | `MENTION_EMAIL_COOLDOWN_MINUTES` | after restart |
-| Status life, longest (hours) | `status.max-hours` | `STATUS_MAX_HOURS` | after restart |
-| Status life, default (hours) | `status.default-hours` | `STATUS_DEFAULT_HOURS` | after restart |
-| Status text length | `status.text-max-length` | `STATUS_TEXT_MAX_LENGTH` | after restart |
-| Status comment length | `status.comment-max-length` | `STATUS_COMMENT_MAX_LENGTH` | after restart |
-| Followers see past statuses | `status.past-visible-to-followers` | `STATUS_PAST_VISIBLE_TO_FOLLOWERS` | after restart |
-| Group invite life, longest (hours) | `group-invite.max-expiry-hours` | `GROUP_INVITE_MAX_EXPIRY_HOURS` | after restart |
+| Public file address | `storage.public-base-url` | `STORAGE_PUBLIC_BASE_URL` | at once |
+| Group invite link address | `group-invite.link-base-url` | `GROUP_INVITE_BASE_URL` | at once |
+| Call link address | `calls.link-base-url` | `CALLS_LINK_BASE_URL` | at once |
+| LiveKit socket address | `calls.livekit-url` | `LIVEKIT_URL` | at once |
+| LiveKit API address | `calls.livekit-api-url` | `LIVEKIT_API_URL` | at once |
+| Ring time (seconds) | `calls.ring-timeout-seconds` | `CALLS_RING_TIMEOUT_SECONDS` | at once |
+| People in one call | `calls.max-participants` | `CALLS_MAX_PARTICIPANTS` | at once |
+| Call link life (hours) | `calls.link-ttl-hours` | `CALLS_LINK_TTL_HOURS` | at once |
+| Call chat message length | `calls.chat-max-length` | `CALLS_CHAT_MAX_LENGTH` | at once |
+| Edit window (hours) | `message.edit-window-hours` | `MESSAGE_EDIT_WINDOW_HOURS` | at once |
+| Email notifications | `notifications.email-enabled` | `NOTIFICATION_EMAILS_ENABLED` | at once |
+| Mention email gap (minutes) | `notifications.mention-email-cooldown-minutes` | `MENTION_EMAIL_COOLDOWN_MINUTES` | at once |
+| Status life, longest (hours) | `status.max-hours` | `STATUS_MAX_HOURS` | at once |
+| Status life, default (hours) | `status.default-hours` | `STATUS_DEFAULT_HOURS` | at once |
+| Status text length | `status.text-max-length` | `STATUS_TEXT_MAX_LENGTH` | at once |
+| Status comment length | `status.comment-max-length` | `STATUS_COMMENT_MAX_LENGTH` | at once |
+| Followers see past statuses | `status.past-visible-to-followers` | `STATUS_PAST_VISIBLE_TO_FOLLOWERS` | at once |
+| Group invite life, longest (hours) | `group-invite.max-expiry-hours` | `GROUP_INVITE_MAX_EXPIRY_HOURS` | at once |
 | Sending messages (feature switch) | `feature.messaging` | none, on unless switched off | at once |
 | Calls (feature switch) | `feature.calls` | none, on unless switched off | at once |
 | New groups (feature switch) | `feature.group-creation` | none, on unless switched off | at once |
