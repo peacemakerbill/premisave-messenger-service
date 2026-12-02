@@ -6,6 +6,8 @@ Requests for every endpoint of the Messenger service, and the environment that g
 |---|---|
 | `Premisave_Messenger_Service.postman_collection.json` | The requests of the Messenger service |
 | `Premisave_Messenger_Local.postman_environment.json` | Its local environment |
+| `premisave-backend.postman_collection.json` | Every service in one collection, including the wallet commercial API |
+| `premisave-local.postman_environment.json` | The environment of that collection |
 
 ## Use
 
