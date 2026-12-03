@@ -185,13 +185,16 @@ public class LiveKitService {
         return answer == null ? List.of() : participantsOf(answer);
     }
 
-    @SuppressWarnings("unchecked")
     private static List<Map<String, Object>> participantsOf(Map<String, Object> answer) {
         Object list = answer.get("participants");
         List<Map<String, Object>> out = new ArrayList<>();
         if (list instanceof List<?> items) {
             for (Object o : items) {
-                if (o instanceof Map<?, ?> m) out.add((Map<String, Object>) m);
+                if (o instanceof Map<?, ?> m) {
+                    Map<String, Object> row = new LinkedHashMap<>();
+                    m.forEach((k, v) -> row.put(String.valueOf(k), v));
+                    out.add(row);
+                }
             }
         }
         return out;

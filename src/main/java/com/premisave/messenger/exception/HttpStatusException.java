@@ -9,8 +9,9 @@ import org.springframework.http.HttpStatus;
  * error response.
  */
 @Getter
-@SuppressWarnings("serial")
 public class HttpStatusException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
 
     private final HttpStatus status;
     private final String code;

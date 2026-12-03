@@ -287,8 +287,10 @@ public class GlobalExceptionHandler {
 
 // ===== ADDITIONAL CUSTOM EXCEPTIONS =====
 
-@SuppressWarnings("serial")
 class UnauthorizedException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public UnauthorizedException(String message) {
         super(message);
     }
@@ -298,8 +300,10 @@ class UnauthorizedException extends RuntimeException {
     }
 }
 
-@SuppressWarnings("serial")
 class ForbiddenException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
+
     public ForbiddenException(String message) {
         super(message);
     }

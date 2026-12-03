@@ -11,8 +11,9 @@ import lombok.Getter;
  * expose it as a clean, structured field.
  */
 @Getter
-@SuppressWarnings("serial")
 public class DownstreamServiceException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
 
     private final String serviceName;
 
