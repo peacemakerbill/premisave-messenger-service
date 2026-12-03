@@ -53,6 +53,24 @@
       "defaultValue": 1
     },
     {
+      "name": "location.live-min-minutes",
+      "type": "java.lang.Integer",
+      "description": "The shortest time a live location can be shared for, in minutes. Set with LOCATION_LIVE_MIN_MINUTES.",
+      "defaultValue": 1
+    },
+    {
+      "name": "location.live-max-minutes",
+      "type": "java.lang.Integer",
+      "description": "The longest time a live location can be shared for, in minutes. Set with LOCATION_LIVE_MAX_MINUTES.",
+      "defaultValue": 1440
+    },
+    {
+      "name": "location.live-update-min-seconds",
+      "type": "java.lang.Integer",
+      "description": "Live location updates that arrive closer together than this many seconds are ignored. Set with LOCATION_LIVE_UPDATE_MIN_SECONDS.",
+      "defaultValue": 2
+    },
+    {
       "name": "rate-limit.requests-per-minute",
       "type": "java.lang.Integer",
       "description": "Maximum number of HTTP requests allowed per minute per client IP address.",

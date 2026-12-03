@@ -15792,6 +15792,187 @@
 								"description": "`PUT /api/messages/{messageId}/reaction`\n\nBody: `emoji`.\n\nAdded by `tool/postman_sync.py` from the controller. Edit it freely: it is not changed again."
 							},
 							"response": []
+						},
+						{
+							"name": "Send Location (pin that stays)",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {},
+										"exec": [
+											"let body = {};",
+											"try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+											"const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+											"pm.test('Message id is returned', function () { pm.expect(body && body.id).to.be.ok; });",
+											"if (body && body.id) { store.set('messageId', body.id); }"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"chatId\": \"{{chatId}}\",\n  \"messageType\": \"LOCATION\",\n  \"latitude\": -1.2921,\n  \"longitude\": 36.8219,\n  \"accuracyMeters\": 12,\n  \"locationLabel\": \"Kenyatta International Convention Centre\",\n  \"locationAddress\": \"Harambee Avenue, Nairobi\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url_m_service}}/api/messages",
+									"host": [
+										"{{base_url_m_service}}"
+									],
+									"path": [
+										"api",
+										"messages"
+									]
+								},
+								"description": "Sends a place as a pin that stays where it was sent. `latitude` and `longitude` are required. `accuracyMeters`, `locationLabel` and `locationAddress` are optional. Saves `messageId`."
+							},
+							"response": []
+						},
+						{
+							"name": "Send Live Location",
+							"event": [
+								{
+									"listen": "test",
+									"script": {
+										"type": "text/javascript",
+										"packages": {},
+										"requests": {},
+										"exec": [
+											"let body = {};",
+											"try { body = pm.response.json(); } catch (e) { /* not JSON */ }",
+											"const store = (pm.environment.name ? pm.environment : pm.collectionVariables);",
+											"pm.test('Message id is returned', function () { pm.expect(body && body.id).to.be.ok; });",
+											"if (body && body.id) { store.set('messageId', body.id); }"
+										]
+									}
+								}
+							],
+							"request": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"chatId\": \"{{chatId}}\",\n  \"messageType\": \"LOCATION\",\n  \"latitude\": -1.2921,\n  \"longitude\": 36.8219,\n  \"accuracyMeters\": 8,\n  \"liveMinutes\": 60\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url_m_service}}/api/messages",
+									"host": [
+										"{{base_url_m_service}}"
+									],
+									"path": [
+										"api",
+										"messages"
+									]
+								},
+								"description": "Starts a live location that ends after `liveMinutes` (between `LOCATION_LIVE_MIN_MINUTES` and `LOCATION_LIVE_MAX_MINUTES`, 1 to 1440 by default). Keep it moving with **Move Live Location**. Starting another live location in the same chat ends this one. Saves `messageId`."
+							},
+							"response": []
+						},
+						{
+							"name": "Move Live Location",
+							"request": {
+								"method": "PUT",
+								"header": [
+									{
+										"key": "Content-Type",
+										"value": "application/json",
+										"type": "text"
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"latitude\": -1.2933,\n  \"longitude\": 36.8235,\n  \"accuracyMeters\": 9\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{base_url_m_service}}/api/messages/{{messageId}}/location",
+									"host": [
+										"{{base_url_m_service}}"
+									],
+									"path": [
+										"api",
+										"messages",
+										"{{messageId}}",
+										"location"
+									]
+								},
+								"description": "Moves a live location to where the sender is now. Only the sender can. Everyone in the chat gets the new point on `/user/queue/locations`. Answers 410 `LOCATION_SHARE_ENDED` once it has ended, and an update that comes sooner than `LOCATION_LIVE_UPDATE_MIN_SECONDS` after the last one is answered with the current point and otherwise ignored."
+							},
+							"response": []
+						},
+						{
+							"name": "Stop Live Location",
+							"request": {
+								"method": "DELETE",
+								"header": [],
+								"url": {
+									"raw": "{{base_url_m_service}}/api/messages/{{messageId}}/location",
+									"host": [
+										"{{base_url_m_service}}"
+									],
+									"path": [
+										"api",
+										"messages",
+										"{{messageId}}",
+										"location"
+									]
+								},
+								"description": "Stops sharing a live location now. Only the sender can. The last point stays in the chat as a place."
+							},
+							"response": []
+						},
+						{
+							"name": "My Live Locations",
+							"request": {
+								"method": "GET",
+								"header": [],
+								"url": {
+									"raw": "{{base_url_m_service}}/api/messages/location/live/mine",
+									"host": [
+										"{{base_url_m_service}}"
+									],
+									"path": [
+										"api",
+										"messages",
+										"location",
+										"live",
+										"mine"
+									]
+								},
+								"description": "The live locations you are still sharing, as `{messageId, chatId, senderId, location}`. An app uses this to carry on sending your position after it was closed."
+							},
+							"response": []
 						}
 					],
 					"description": "| Request | Method | Path | Auth |\n|---|---|---|---|\n| Send Message (text) | POST | `/api/messages` (JSON) | Bearer token |\n| Send Message with Attachment | POST | `/api/messages` (JSON, `attachmentId`) | Bearer token |\n| Send Message with File (one request) | POST | `/api/messages` (multipart) | Bearer token |\n| Reply Message | POST | `/api/messages/{{messageId}}/reply` (JSON) | Bearer token |\n| Reply Message with File | POST | `/api/messages/{{messageId}}/reply` (multipart) | Bearer token |\n| Get Messages in Chat | GET | `/api/messages/chat/{{chatId}}?page&size` | Bearer token |\n| Mark Message as Read | POST | `/api/messages/read/{{messageId}}` | Bearer token |\n| Delete Message For Everyone | DELETE | `/api/messages/{{messageId}}` | Bearer token |\n| Delete Message For Me | DELETE | `/api/messages/{{messageId}}/me` | Bearer token |"

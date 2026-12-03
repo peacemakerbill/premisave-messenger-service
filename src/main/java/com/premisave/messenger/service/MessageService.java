@@ -2,6 +2,7 @@ package com.premisave.messenger.service;
 
 import com.premisave.messenger.config.MessengerMetrics;
 import com.premisave.messenger.dto.response.CallSummary;
+import com.premisave.messenger.dto.response.LocationInfo;
 import com.premisave.messenger.dto.response.MessageResponse;
 import com.premisave.messenger.dto.response.ReactionResponse;
 import com.premisave.messenger.dto.response.UserSummaryResponse;
@@ -52,6 +53,7 @@ public class MessageService {
     private final AttachmentService attachmentService;
     private final UserNotificationService userNotifications;
     private final CallRepository callRepository;
+    private final LocationShareService locations;
 
     /** Hours a sender may edit a message after sending it. 0 turns editing off. */
     @Value("${message.edit-window-hours:1}")
@@ -72,7 +74,12 @@ public class MessageService {
 
         boolean hasAttachment = chatMessage.getAttachmentId() != null && !chatMessage.getAttachmentId().isBlank();
         boolean hasText = chatMessage.getContent() != null && !chatMessage.getContent().isBlank();
-        if (!hasAttachment && !hasText && chatMessage.getMediaUrl() == null) {
+        boolean isLocation = chatMessage.getMessageType() == MessageType.LOCATION;
+        if (isLocation && hasAttachment) {
+            throw new IllegalArgumentException("A location cannot carry a file");
+        }
+        // A location carries its place instead of text, and is checked in LocationShareService.build.
+        if (!isLocation && !hasAttachment && !hasText && chatMessage.getMediaUrl() == null) {
             throw new IllegalArgumentException("A message needs text or an attachment");
         }
 
@@ -171,6 +178,12 @@ public class MessageService {
         message.getReadBy().add(chatMessage.getSenderId());   // never unread for the sender
         message.setCreatedAt(LocalDateTime.now());
         message.setActive(true);
+        if (message.getMessageType() == MessageType.LOCATION) {
+            Message.Location place = locations.build(chatMessage, message.getCreatedAt());
+            message.setLocation(place);
+            message.setContent(locations.describe(place));
+            message.setMediaUrl(null);
+        }
         message.setReplyToMessageId(chatMessage.getReplyToMessageId());
         message.setMentionedUserIds(new ArrayList<>(chatMessage.getMentionedUserIds() == null ? List.of() : chatMessage.getMentionedUserIds()));
         message.setMentionAll(chatMessage.isMentionAll());
@@ -196,6 +209,10 @@ public class MessageService {
             chatService.updateLastMessage(savedMessage.getChatId(), savedMessage.getId());
         } catch (Exception e) {
             log.error("Failed to update last message in chat", e);
+        }
+
+        if (savedMessage.getLocation() != null && savedMessage.getLocation().isLive()) {
+            locations.endEarlierLive(savedMessage.getChatId(), savedMessage.getSenderId(), savedMessage.getId());
         }
 
         // Record metric
@@ -439,7 +456,7 @@ public class MessageService {
     /** When a message can last be edited, or null if it cannot be edited at all. */
     private LocalDateTime editDeadline(Message message) {
         if (editWindowHours <= 0 || message.isDeletedForEveryone() || message.getCreatedAt() == null
-                || message.getMessageType() == MessageType.CALL) {
+                || message.getMessageType() == MessageType.CALL || message.getMessageType() == MessageType.LOCATION) {
             return null;
         }
         return message.getCreatedAt().plusHours(editWindowHours);
@@ -481,6 +498,9 @@ public class MessageService {
         }
         if (message.getMessageType() == MessageType.CALL) {
             throw HttpStatusException.badRequest("A call line cannot be edited");
+        }
+        if (message.getMessageType() == MessageType.LOCATION) {
+            throw HttpStatusException.badRequest("A location cannot be edited. Send a new one instead");
         }
         if (editWindowHours <= 0) {
             throw new HttpStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "EDITING_DISABLED",
@@ -546,6 +566,8 @@ public class MessageService {
         String attachmentId = message.getAttachmentId();
         message.setAttachmentId(null);
         message.setMediaUrl(null);
+        // The place goes with the message too. A live location that is deleted stops being shared.
+        message.setLocation(null);
         messageRepository.save(message);
         attachmentService.deleteForMessage(attachmentId);
 
@@ -814,6 +836,7 @@ public class MessageService {
         response.setFileSize(message.getFileSize());
         response.setMimeType(message.getMimeType());
         response.setAttachmentId(message.getAttachmentId());
+        response.setLocation(message.isDeletedForEveryone() ? null : LocationInfo.of(message.getLocation(), LocalDateTime.now()));
         if (message.getCallId() != null) {
             response.setCallId(message.getCallId());
             callRepository.findById(message.getCallId()).ifPresent(c -> response.setCall(CallSummary.from(c)));

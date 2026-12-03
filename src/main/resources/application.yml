@@ -159,6 +159,14 @@ message:
   # 0 turns editing off. Set MESSAGE_EDIT_WINDOW_HOURS in .env to change it.
   edit-window-hours: ${MESSAGE_EDIT_WINDOW_HOURS:1}
 
+# Location sharing in chats. A person can share a live location for any time from live-min-minutes
+# to live-max-minutes. A phone reports its position about every few seconds, and updates that come
+# closer together than live-update-min-seconds are ignored.
+location:
+  live-min-minutes: ${LOCATION_LIVE_MIN_MINUTES:1}
+  live-max-minutes: ${LOCATION_LIVE_MAX_MINUTES:1440}
+  live-update-min-seconds: ${LOCATION_LIVE_UPDATE_MIN_SECONDS:2}
+
 # Statuses: posts that followers can watch until they disappear. A person picks how
 # long theirs stays, from 1 hour up to max-hours. Disappeared statuses move to the
 # owner's past statuses and stay until the owner deletes them.

@@ -38,7 +38,14 @@ public class SendMessageRequest {
     // True when the text tags everyone with @all. Ignored outside groups.
     private boolean mentionAll;
 
-    // Location sharing
+    // Location sharing (messageType LOCATION)
     private Double latitude;
     private Double longitude;
+    // Metres of doubt around the point, when the phone knows it.
+    private Double accuracyMeters;
+    // A name and an address line for a place the sender picked.
+    private String locationLabel;
+    private String locationAddress;
+    // Leave empty (or 0) to send a pin that stays. A number of minutes makes it a live location that ends after that time.
+    private Integer liveMinutes;
 }

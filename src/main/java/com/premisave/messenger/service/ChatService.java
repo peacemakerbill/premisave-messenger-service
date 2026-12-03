@@ -1,6 +1,7 @@
 package com.premisave.messenger.service;
 
 import com.premisave.messenger.dto.response.ChatResponse;
+import com.premisave.messenger.dto.response.LocationInfo;
 import com.premisave.messenger.dto.response.MessageResponse;
 import com.premisave.messenger.dto.response.UserSummaryResponse;
 import com.premisave.messenger.entity.Chat;
@@ -178,6 +179,8 @@ public class ChatService {
                         lastMsg.setMimeType(msg.getMimeType());
                         lastMsg.setAttachmentId(msg.getAttachmentId());
                         lastMsg.setCallId(msg.getCallId());
+                        lastMsg.setLocation(msg.isDeletedForEveryone() ? null
+                                : LocationInfo.of(msg.getLocation(), LocalDateTime.now()));
                         lastMsg.setContent(msg.isDeletedForEveryone() ? "This message was deleted" : msg.getContent());
                         lastMsg.setCreatedAt(msg.getCreatedAt());
                         lastMsg.setSenderId(msg.getSenderId());

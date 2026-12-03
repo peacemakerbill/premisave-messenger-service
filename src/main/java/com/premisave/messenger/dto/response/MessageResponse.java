@@ -29,6 +29,9 @@ public class MessageResponse {
     private String callId;
     private CallSummary call;
 
+    // For a location message (messageType LOCATION): the place, and for a live one whether it is still going.
+    private LocationInfo location;
+
     private MessageStatus status;
     private List<String> readBy;
 

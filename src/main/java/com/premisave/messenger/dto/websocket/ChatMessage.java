@@ -28,6 +28,14 @@ public class ChatMessage {
     private LocalDateTime timestamp;
     private String status;
 
+    // Location sharing (messageType LOCATION). liveMinutes empty or 0 sends a pin that stays; more makes it a live location.
+    private Double latitude;
+    private Double longitude;
+    private Double accuracyMeters;
+    private String locationLabel;
+    private String locationAddress;
+    private Integer liveMinutes;
+
     // Reply Support
     private String replyToMessageId;
 

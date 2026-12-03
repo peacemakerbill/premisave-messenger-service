@@ -1,9 +1,11 @@
 package com.premisave.messenger.controller;
 
 import com.premisave.messenger.dto.request.EditMessageRequest;
+import com.premisave.messenger.dto.request.LocationUpdateRequest;
 import com.premisave.messenger.dto.request.ReactionRequest;
 import com.premisave.messenger.dto.request.SendMessageRequest;
 import com.premisave.messenger.dto.response.AttachmentResponse;
+import com.premisave.messenger.dto.response.LocationUpdate;
 import com.premisave.messenger.dto.response.MessageResponse;
 import com.premisave.messenger.dto.response.ReactionResponse;
 import com.premisave.messenger.dto.websocket.ChatMessage;
@@ -11,6 +13,7 @@ import com.premisave.messenger.exception.HttpStatusException;
 import com.premisave.messenger.security.CurrentUserResolver;
 import com.premisave.messenger.service.AttachmentService;
 import com.premisave.messenger.service.ChatService;
+import com.premisave.messenger.service.LocationShareService;
 import com.premisave.messenger.service.MessageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +37,7 @@ public class MessageController {
     private final MessageService messageService;
     private final AttachmentService attachmentService;
     private final ChatService chatService;
+    private final LocationShareService locations;
     private final CurrentUserResolver currentUserResolver;
 
     /**
@@ -100,6 +104,12 @@ public class MessageController {
         chatMessage.setReplyToMessageId(request.getReplyToMessageId());
         chatMessage.setMentionedUserIds(request.getMentionedUserIds());
         chatMessage.setMentionAll(request.isMentionAll());
+        chatMessage.setLatitude(request.getLatitude());
+        chatMessage.setLongitude(request.getLongitude());
+        chatMessage.setAccuracyMeters(request.getAccuracyMeters());
+        chatMessage.setLocationLabel(request.getLocationLabel());
+        chatMessage.setLocationAddress(request.getLocationAddress());
+        chatMessage.setLiveMinutes(request.getLiveMinutes());
 
         MessageResponse response = messageService.sendMessage(chatMessage, authHeader);
         log.info("Message {} sent in chat {} (attachment: {})", response.getId(), request.getChatId(), attachmentId != null);
@@ -129,10 +139,42 @@ public class MessageController {
         return ResponseEntity.ok().build();
     }
 
-    /** Message settings the client needs, such as how long a sent message can be edited. */
+    /** Message settings the client needs, such as how long a sent message can be edited and how long a live location can last. */
     @GetMapping("/settings")
     public ResponseEntity<java.util.Map<String, Object>> settings() {
-        return ResponseEntity.ok(java.util.Map.of("editWindowHours", messageService.getEditWindowHours()));
+        return ResponseEntity.ok(java.util.Map.<String, Object>of(
+                "editWindowHours", messageService.getEditWindowHours(),
+                "liveLocationMinMinutes", locations.getLiveMinMinutes(),
+                "liveLocationMaxMinutes", locations.getLiveMaxMinutes()));
+    }
+
+    /**
+     * Moves a live location to where you are now. Only the person sharing can. Everyone in the chat gets the new point
+     * on /user/queue/locations. Answers 410 LOCATION_SHARE_ENDED once it has ended.
+     */
+    @PutMapping("/{messageId}/location")
+    public ResponseEntity<LocationUpdate> updateLocation(
+            @PathVariable String messageId,
+            @RequestBody LocationUpdateRequest request,
+            @RequestHeader("Authorization") String authHeader) {
+        String userId = currentUserResolver.resolve(authHeader).getId();
+        return ResponseEntity.ok(locations.update(messageId, userId, request));
+    }
+
+    /** Stops sharing a live location now. The last point stays in the chat as a place. */
+    @DeleteMapping("/{messageId}/location")
+    public ResponseEntity<LocationUpdate> stopLocation(
+            @PathVariable String messageId,
+            @RequestHeader("Authorization") String authHeader) {
+        String userId = currentUserResolver.resolve(authHeader).getId();
+        return ResponseEntity.ok(locations.stop(messageId, userId));
+    }
+
+    /** The live locations you are still sharing, so the app can carry on sending your position after it was closed. */
+    @GetMapping("/location/live/mine")
+    public ResponseEntity<List<LocationUpdate>> myLiveLocations(@RequestHeader("Authorization") String authHeader) {
+        String userId = currentUserResolver.resolve(authHeader).getId();
+        return ResponseEntity.ok(locations.activeFor(userId));
     }
 
     /** Edit your own message within the edit window. */

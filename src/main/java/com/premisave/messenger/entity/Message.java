@@ -27,7 +27,8 @@ import java.util.Map;
 @Document(collection = "messages")
 @CompoundIndexes({
     @CompoundIndex(name = "chat_sender_idx", def = "{'chatId': 1, 'senderId': 1}"),
-    @CompoundIndex(name = "chat_timestamp_idx", def = "{'chatId': 1, 'createdAt': -1}")
+    @CompoundIndex(name = "chat_timestamp_idx", def = "{'chatId': 1, 'createdAt': -1}"),
+    @CompoundIndex(name = "live_location_idx", def = "{'location.live': 1, 'location.stoppedAt': 1, 'location.expiresAt': 1}", sparse = true)
 })
 public class Message {
 
@@ -84,6 +85,9 @@ public class Message {
     // Set on the call line a call leaves in the chat (messageType CALL). The call itself lives in Call.
     private String callId;
 
+    // Set on a location message (messageType LOCATION): a pin that stays, or a live location that follows the sender until it ends.
+    private Location location;
+
     // Reply support
     private String replyToMessageId;
 
@@ -99,6 +103,31 @@ public class Message {
     private List<String> deletedForUsers = new ArrayList<>();
 
     // ========================================
+
+    /**
+     * A place shared in a chat. A pin keeps the point it was sent with. A live location (live is true) is moved by the
+     * sender's phone until it is stopped or expiresAt passes. It counts as ended once stoppedAt is set or expiresAt is behind us.
+     */
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class Location {
+        private double latitude;
+        private double longitude;
+        // Metres of doubt around the point, when the phone said how good the fix was.
+        private Double accuracyMeters;
+        // A name for the place ("Java House, Westlands") and its address line, when the sender chose a place.
+        private String label;
+        private String address;
+        private boolean live;
+        private LocalDateTime startedAt;
+        // When a live location ends by itself.
+        private LocalDateTime expiresAt;
+        // When the point last moved.
+        private LocalDateTime updatedAt;
+        // When it was stopped by the sender or by the expiry sweep. Empty while it is still going.
+        private LocalDateTime stoppedAt;
+    }
 
     @Data
     @NoArgsConstructor
